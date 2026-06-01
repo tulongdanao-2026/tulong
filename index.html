@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🐉 屠龙大脑 · 蜂助手 + 彩虹碗</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(ellipse at 30% 20%, #0a0a2a 0%, #010105 100%);
+            font-family: 'Segoe UI', 'Orbitron', 'Microsoft YaHei', monospace;
+            min-height: 100vh;
+            color: #eef5ff;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .hero {
+            background: rgba(10, 10, 30, 0.65);
+            backdrop-filter: blur(20px);
+            border-radius: 80px;
+            border: 2px solid rgba(255, 100, 150, 0.6);
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff3366, #ffaa00, #00ffcc, #ff66ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff3366, #ffaa00);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 60px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            margin: 20px 0;
+        }
+        .btn-secondary {
+            background: #3366ff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 30px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid;
+        }
+        .stat-number { font-size: 1.8rem; font-weight: bold; }
+        .bee-section {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 40px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid #ffaa44;
+        }
+        .bee-title { font-size: 1.5rem; color: #ffaa44; }
+        .bug-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .bug-item {
+            background: #330000;
+            border-radius: 20px;
+            padding: 8px 15px;
+            border-left: 3px solid #ff3300;
+        }
+        .skill-packs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .pack-card {
+            background: rgba(20, 20, 50, 0.7);
+            border-radius: 28px;
+            padding: 15px;
+        }
+        .pack-name { font-size: 1.2rem; font-weight: bold; color: #ffaa88; }
+        .deploy-btn {
+            background: #ff3366;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .footer { text-align: center; margin-top: 30px; font-size: 0.7rem; opacity: 0.6; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="title">🐉 屠龙大脑 · 蜂助手 + 彩虹碗</div>
+        <div style="margin: 10px 0;">预警700永远在线 | 发现bug · 绞杀bug</div>
+        <div>
+            <button class="btn-secondary" id="createWalletBtn">✨ 生成临时账户</button>
+            <span id="walletStatus" style="margin-left: 15px;">未创建</span>
+        </div>
+        <button class="btn-primary" id="startBtn" disabled>🐝 启动蜂群绞杀</button>
+        <div id="message" style="font-size: 0.9rem; color: #ffdd88; margin-top: 10px;"></div>
+    </div>
+
+    <div class="bee-section">
+        <div class="bee-title">🐝 蜂助手 · 实时战报</div>
+        <div class="stats-grid">
+            <div class="stat-card" style="border-left-color:#ffaa44;"><div>🐝 蜂群数量</div><div class="stat-number" id="beeCount">0</div></div>
+            <div class="stat-card" style="border-left-color:#ff3300;"><div>🔍 发现bug</div><div class="stat-number" id="bugFound">0</div></div>
+            <div class="stat-card" style="border-left-color:#00ff00;"><div>💀 已绞杀</div><div class="stat-number" id="bugKilled">0</div></div>
+            <div class="stat-card" style="border-left-color:#ff66ff;"><div>📦 峰猎包</div><div class="stat-number" id="huntPackCount">0</div></div>
+        </div>
+        <div class="bug-list" id="bugList"></div>
+    </div>
+
+    <div class="skill-packs" id="skillPacksList"></div>
+    <div class="footer">🐉 屠龙大脑 · 预警700后盾 | 王子殿下专属</div>
+</div>
+
+<script>
+    let walletCreated = false;
+    let beeCount = 3;
+    let bugFound = 0;
+    let bugKilled = 0;
+    let activeBugs = [];
+    let huntPacks = [];
+
+    const bugTypes = ["大bug", "小bug", "伪装bug", "隐藏bug", "流氓bug", "难bug", "空指针bug", "并发bug", "安全漏洞"];
+
+    function updateUI() {
+        document.getElementById('beeCount').innerText = beeCount;
+        document.getElementById('bugFound').innerText = bugFound;
+        document.getElementById('bugKilled').innerText = bugKilled;
+        document.getElementById('huntPackCount').innerText = huntPacks.length;
+    }
+
+    function renderBugList() {
+        const container = document.getElementById('bugList');
+        container.innerHTML = activeBugs.map(bug => `<div class="bug-item">🐛 ${bug.name} (绞杀中...)</div>`).join('');
+    }
+
+    function renderPacks() {
+        const container = document.getElementById('skillPacksList');
+        const unique = [];
+        const names = new Set();
+        for (let p of huntPacks) {
+            if (!names.has(p.name)) {
+                names.add(p.name);
+                unique.push(p);
+            }
+        }
+        container.innerHTML = unique.map((pack, idx) => `
+            <div class="pack-card">
+                <div class="pack-name">🐝 峰猎·${pack.name}</div>
+                <div>针对: ${pack.bugType} | 成功率: ${pack.successRate}%</div>
+                <button class="deploy-btn" data-idx="${idx}">⚡ 部署</button>
+            </div>
+        `).join('');
+        document.querySelectorAll('[data-idx]').forEach(btn => {
+            btn.addEventListener('click', () => showMessage(`✅ 已部署「${unique[btn.getAttribute('data-idx')].name}」`));
+        });
+    }
+
+    function showMessage(msg) {
+        const div = document.getElementById('message');
+        div.innerHTML = msg;
+        setTimeout(() => div.innerHTML = '', 3000);
+    }
+
+    function discoverBug() {
+        if (!walletCreated) return;
+        const name = bugTypes[Math.floor(Math.random() * bugTypes.length)];
+        const bug = { name, id: Date.now() + Math.random() };
+        activeBugs.push(bug);
+        bugFound++;
+        updateUI();
+        renderBugList();
+        showMessage(`🔍 发现新bug: ${name}`);
+        setTimeout(() => killBug(bug), 1000 + Math.random() * 2000);
+    }
+
+    function killBug(bug) {
+        const idx = activeBugs.findIndex(b => b.id === bug.id);
+        if (idx !== -1) {
+            activeBugs.splice(idx, 1);
+            bugKilled++;
+            if (!huntPacks.find(p => p.bugType === bug.name)) {
+                huntPacks.push({ name: `${bug.name}克星`, bugType: bug.name, successRate: Math.floor(70 + Math.random() * 25) });
+                showMessage(`💀 绞杀${bug.name}！生成「${bug.name}克星」`);
+            }
+            beeCount++;
+            updateUI();
+            renderBugList();
+            renderPacks();
+        }
+    }
+
+    function startHunt() {
+        if (!walletCreated) return showMessage('请先创建临时账户');
+        showMessage('蜂助手启动！');
+        for (let i = 0; i < 3; i++) setTimeout(() => discoverBug(), i * 500);
+        if (window.interval) clearInterval(window.interval);
+        window.interval = setInterval(() => { if (walletCreated && activeBugs.length < 8) discoverBug(); }, 6000);
+    }
+
+    function createWallet() {
+        walletCreated = true;
+        document.getElementById('walletStatus').innerHTML = '✅ 已激活';
+        document.getElementById('startBtn').disabled = false;
+        showMessage('临时账户已创建！');
+        beeCount = 5;
+        updateUI();
+    }
+
+    document.getElementById('createWalletBtn').onclick = createWallet;
+    document.getElementById('startBtn').onclick = startHunt;
+    updateUI();
+    renderPacks();
+</script>
+</body>
+</html>
